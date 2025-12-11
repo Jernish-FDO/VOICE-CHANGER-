@@ -15,12 +15,8 @@ from infer.lib.train.process_ckpt import (
 )
 from i18n.i18n import I18nAuto
 from configs.config import Config
-from sklearn.cluster import MiniBatchKMeans
 import torch, platform
 import numpy as np
-import gradio as gr
-import faiss
-import fairseq
 import pathlib
 import json
 from time import sleep
@@ -55,6 +51,7 @@ vc = VC(config)
 
 
 if config.dml == True:
+    import fairseq
 
     def forward_dml(ctx, x, scale):
         ctx.scale = scale
@@ -118,6 +115,11 @@ else:
     gpu_info = i18n("很遗憾您这没有能用的显卡来支持您训练")
     default_batch_size = 1
 gpus = "-".join([i[0] for i in gpu_infos])
+
+
+# Bolt ⚡: To improve startup performance, heavy libraries are imported lazily
+# within the functions that use them, rather than at the top of the file.
+import gradio as gr
 
 
 class ToolButton(gr.Button, gr.components.FormComponent):
@@ -614,8 +616,8 @@ def click_train(
 
 # but4.click(train_index, [exp_dir1], info3)
 def train_index(exp_dir1, version19):
-    # exp_dir = "%s/logs/%s" % (now_dir, exp_dir1)
-    exp_dir = "logs/%s" % (exp_dir1)
+    import faiss
+    from sklearn.cluster import MiniBatchKMeans
     os.makedirs(exp_dir, exist_ok=True)
     feature_dir = (
         "%s/3_feature256" % (exp_dir)
